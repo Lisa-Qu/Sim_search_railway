@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.env
+.venv/
+data/raw/
+frontend/node_modules/
+frontend/dist/
+.DS_Store
+.claude/
+Img_Search/
+scripts/
+batch_vectorize.py
+validate_search.py
