@@ -18,6 +18,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY vectorize.py .
 COPY main.py .
 
+# Copy images for serving
+COPY data/images data/images
+
 # Expose port (Hugging Face Spaces uses 7860)
 EXPOSE 7860
 

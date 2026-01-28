@@ -15,7 +15,8 @@ Environment variables required:
 
 import os
 import tempfile
-from fastapi import FastAPI, File, UploadFile, HTTPException
+from fastapi import FastAPI, File, UploadFile, HTTPException, Request
+from fastapi.staticfiles import StaticFiles
 from qdrant_client import QdrantClient
 from vectorize import load_model, get_transform, vectorize_image
 
@@ -28,6 +29,11 @@ app = FastAPI(
     description="Upload an image to find the top 10 most similar images",
     version="1.0.0"
 )
+
+# Serve images as static files
+IMAGES_DIR = "/app/data/images"
+if os.path.exists(IMAGES_DIR):
+    app.mount("/images", StaticFiles(directory=IMAGES_DIR), name="images")
 
 # Load model once at startup
 model = None
@@ -60,13 +66,13 @@ def startup():
 
 
 @app.post("/search")
-async def search_similar_images(file: UploadFile = File(...)):
+async def search_similar_images(request: Request, file: UploadFile = File(...)):
     """
     Search for similar images.
 
     - **file**: Image file to search with (jpg, png)
 
-    Returns top 10 most similar images with their labels and similarity scores.
+    Returns top 10 most similar images with their labels, similarity scores, and image URLs.
     """
     # Validate file type
     if not file.content_type or not file.content_type.startswith("image/"):
@@ -92,14 +98,25 @@ async def search_similar_images(file: UploadFile = File(...)):
             limit=10
         )
 
+        # Get base URL for image links
+        base_url = str(request.base_url).rstrip("/")
+
         # Format response
         similar_images = []
         for rank, point in enumerate(results.points, 1):
+            filename = point.payload.get("filename")
+            category_folder = point.payload.get("category_folder")
+            label = point.payload.get("label")
+
+            # Build image URL
+            image_url = f"{base_url}/images/{category_folder}/{filename}"
+
             similar_images.append({
                 "rank": rank,
-                "filename": point.payload.get("filename"),
-                "label": point.payload.get("label"),
-                "score": round(point.score, 4)
+                "filename": filename,
+                "label": label,
+                "score": round(point.score, 4),
+                "image_url": image_url
             })
 
         return {
